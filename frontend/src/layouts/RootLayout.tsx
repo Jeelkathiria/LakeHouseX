@@ -1,15 +1,15 @@
 import { Outlet } from "react-router-dom";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
 
-/**
- * Minimal structural root layout wrapper for Phase 1 routing setup.
- * Application shell, navigation, and page designs will be built in Phase 2+.
- */
 export function RootLayout() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <main>
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <Navbar />
+      <main className="flex-1">
         <Outlet />
       </main>
+      <Footer />
     </div>
   );
 }
