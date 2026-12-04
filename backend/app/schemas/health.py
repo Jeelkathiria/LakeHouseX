@@ -1,12 +1,24 @@
-"""Health check response schema."""
+"""Pydantic schemas for health check endpoints."""
+
+from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel
 
 
 class HealthResponse(BaseModel):
-    """Response payload returned by the API health check endpoint."""
+    """Application liveness response payload."""
 
-    status: str
+    status: Literal["ok"]
     service: str
     version: str
-    environment: str
+    timestamp: datetime
+
+
+class DatabaseHealthResponse(BaseModel):
+    """PostgreSQL connectivity health check response payload."""
+
+    status: Literal["ok", "unavailable"]
+    database: Literal["connected", "disconnected"]
+    timestamp: datetime
+    detail: str
