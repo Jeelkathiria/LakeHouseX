@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Container } from "@/components/common/Container";
 import { MotionReveal } from "@/components/common/MotionReveal";
 import { GitHubMark } from "@/components/layout/Navbar";
@@ -34,10 +35,10 @@ export function CtaSection() {
 
               <div className="flex flex-col items-center justify-center gap-3 pt-3 sm:flex-row sm:gap-4">
                 <Button asChild size="lg" variant="primary" className="w-full sm:w-auto">
-                  <a href="#platform">
+                  <Link to="/app/dashboard">
                     <span>Explore Platform</span>
                     <ArrowRight className="h-4 w-4" />
-                  </a>
+                  </Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
                   <a

@@ -1,19 +1,20 @@
 import { ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { Container } from "@/components/common/Container";
 import { GitHubMark } from "@/components/layout/Navbar";
 import { GITHUB_REPO_URL } from "@/data/landingData";
 
 const PLATFORM_LINKS = [
-  { label: "Platform Overview", href: "#platform" },
-  { label: "Capabilities", href: "#capabilities" },
-  { label: "Technologies", href: "#technologies" },
+  { label: "Dashboard", to: "/app/dashboard" },
+  { label: "Datasets", to: "/app/datasets" },
+  { label: "SQL Workspace", to: "/app/sql" },
 ];
 
 const ARCHITECTURE_LINKS = [
-  { label: "Unified Pipeline", href: "#architecture" },
-  { label: "Data Flow Visual", href: "#top" },
-  { label: "Get Started", href: "#cta" },
+  { label: "Lakehouse Layers", to: "/app/layers" },
+  { label: "Data Pipelines", to: "/app/pipelines" },
+  { label: "Data Quality", to: "/app/quality" },
 ];
 
 export function Footer() {
@@ -35,13 +36,13 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5">
               {PLATFORM_LINKS.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
                     className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -53,13 +54,13 @@ export function Footer() {
             </h3>
             <ul className="space-y-2.5">
               {ARCHITECTURE_LINKS.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
                     className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

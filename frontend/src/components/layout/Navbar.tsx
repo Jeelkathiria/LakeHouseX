@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "@/components/common/BrandLogo";
 import { Container } from "@/components/common/Container";
 import { Button } from "@/components/ui/button";
@@ -39,15 +40,25 @@ export function Navbar() {
 
           <div className="hidden items-center gap-7 lg:flex">
             <nav aria-label="Primary navigation" className="flex items-center gap-7">
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {item.label}
-                </a>
-              ))}
+              {NAV_ITEMS.map((item) =>
+                item.isRoute ? (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                  >
+                    {item.label}
+                  </a>
+                ),
+              )}
               <a
                 href={GITHUB_REPO_URL}
                 target="_blank"
@@ -61,7 +72,7 @@ export function Navbar() {
             </nav>
 
             <Button asChild size="sm" variant="primary">
-              <a href="#platform">Explore Platform</a>
+              <Link to="/app/dashboard">Explore Platform</Link>
             </Button>
           </div>
 
@@ -85,16 +96,27 @@ export function Navbar() {
         >
           <Container className="py-4">
             <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-cream-soft hover:text-foreground"
-                >
-                  {item.label}
-                </a>
-              ))}
+              {NAV_ITEMS.map((item) =>
+                item.isRoute ? (
+                  <Link
+                    key={item.href}
+                    to={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-cream-soft hover:text-foreground"
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-cream-soft hover:text-foreground"
+                  >
+                    {item.label}
+                  </a>
+                ),
+              )}
               <a
                 href={GITHUB_REPO_URL}
                 target="_blank"
@@ -108,9 +130,9 @@ export function Navbar() {
               </a>
               <div className="mt-2 border-t border-border pt-3">
                 <Button asChild className="w-full" variant="primary" size="md">
-                  <a href="#platform" onClick={() => setMobileOpen(false)}>
+                  <Link to="/app/dashboard" onClick={() => setMobileOpen(false)}>
                     Explore Platform
-                  </a>
+                  </Link>
                 </Button>
               </div>
             </nav>

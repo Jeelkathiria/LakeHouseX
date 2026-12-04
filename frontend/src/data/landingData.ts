@@ -4,11 +4,12 @@ export const GITHUB_REPO_URL: string =
 export interface NavItem {
   label: string;
   href: string;
+  isRoute?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { label: "Platform", href: "#platform" },
-  { label: "Architecture", href: "#architecture" },
+  { label: "Platform", href: "/app/dashboard", isRoute: true },
+  { label: "Architecture", href: "/app/layers", isRoute: true },
   { label: "Capabilities", href: "#capabilities" },
   { label: "Technologies", href: "#technologies" },
 ];

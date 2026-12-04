@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Container } from "@/components/common/Container";
 import { DataFlowVisual } from "@/components/landing/DataFlowVisual";
 import { Badge } from "@/components/ui/badge";
@@ -33,14 +34,14 @@ export function HeroSection() {
 
           <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
             <Button asChild size="lg" variant="primary" className="w-full sm:w-auto">
-              <a href="#platform">
+              <Link to="/app/dashboard">
                 <span>Explore Platform</span>
                 <ArrowRight className="h-4 w-4" />
-              </a>
+              </Link>
             </Button>
 
             <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
-              <a href="#architecture">View Architecture</a>
+              <Link to="/app/layers">View Architecture</Link>
             </Button>
           </div>
         </div>
