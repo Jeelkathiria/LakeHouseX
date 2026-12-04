@@ -1,16 +1,16 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { RootLayout } from "@/layouts/RootLayout";
-import { HomePage } from "@/pages/HomePage";
+import { BrowserRouter } from "react-router-dom";
+import { ToastProvider } from "@/hooks/ToastProvider";
+import { WorkspaceProvider } from "@/hooks/WorkspaceProvider";
+import { AppRoutes } from "@/routes/AppRoutes";
 
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<RootLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
+      <ToastProvider>
+        <WorkspaceProvider>
+          <AppRoutes />
+        </WorkspaceProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }
