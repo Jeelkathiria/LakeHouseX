@@ -1,0 +1,1 @@
+"""LakeHouseX backend application package."""
