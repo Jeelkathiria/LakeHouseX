@@ -1,4 +1,5 @@
 # LakeHouseX
+<<<<<<< HEAD
 
 LakeHouseX is an end-to-end **Data Lakehouse Platform** engineered to demonstrate production-oriented Data Engineering architecture, modular service design, and modern web observability.
 
@@ -78,3 +79,6 @@ LakeHouseX is an end-to-end **Data Lakehouse Platform** engineered to demonstrat
 
 - [Architecture Overview](docs/architecture.md)
 - [Development Guide](docs/development.md)
+=======
+LakeHouseX – An end-to-end data lakehouse platform for scalable data ingestion, distributed processing, workflow orchestration, and analytics using PySpark, Apache Airflow, and Apache Iceberg.
+>>>>>>> origin/main
