@@ -27,6 +27,11 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "name",
             name="uq_datasets_workspace_layer_name",
         ),
+        UniqueConstraint(
+            "workspace_id",
+            "content_checksum",
+            name="uq_datasets_workspace_checksum",
+        ),
     )
 
     workspace_id: Mapped[uuid.UUID] = mapped_column(
@@ -42,8 +47,10 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         nullable=True,
     )
     name: Mapped[str] = mapped_column(String(180), nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     file_format: Mapped[str] = mapped_column(String(50), nullable=False)
+    file_size_bytes: Mapped[int] = mapped_column(BigInteger, server_default="0", nullable=False)
     storage_layer: Mapped[str] = mapped_column(String(30), index=True, nullable=False)
     record_count: Mapped[int] = mapped_column(BigInteger, server_default="0", nullable=False)
     schema_metadata: Mapped[dict[str, Any]] = mapped_column(
@@ -51,7 +58,16 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         default=dict,
         nullable=False,
     )
+    storage_bucket: Mapped[str] = mapped_column(String(120), nullable=False)
+    storage_object_key: Mapped[str] = mapped_column(String(500), unique=True, nullable=False)
     storage_location: Mapped[str] = mapped_column(String(500), nullable=False)
+    upload_status: Mapped[str] = mapped_column(
+        String(40),
+        index=True,
+        server_default="completed",
+        nullable=False,
+    )
+    content_checksum: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
 
     workspace: Mapped["Workspace"] = relationship(back_populates="datasets")
     source: Mapped[Optional["DataSource"]] = relationship(back_populates="datasets")

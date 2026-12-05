@@ -41,6 +41,64 @@ class DatabaseUnavailableError(AppError):
         )
 
 
+class StorageUnavailableError(AppError):
+    """Raised when object storage (MinIO) is unavailable or misconfigured."""
+
+    def __init__(self, message: str = "Object storage service is currently unavailable.") -> None:
+        super().__init__(
+            message=message,
+            code="storage_unavailable",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+
+class FileValidationError(AppError):
+    """Raised when an uploaded file fails format, content, or schema validation."""
+
+    def __init__(self, message: str, *, details: Any = None) -> None:
+        super().__init__(
+            message=message,
+            code="invalid_file",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            details=details,
+        )
+
+
+class PayloadTooLargeError(AppError):
+    """Raised when an uploaded file exceeds configured maximum size."""
+
+    def __init__(self, message: str, *, details: Any = None) -> None:
+        super().__init__(
+            message=message,
+            code="file_too_large",
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            details=details,
+        )
+
+
+class DuplicateDatasetError(AppError):
+    """Raised when an identical dataset payload already exists in the workspace."""
+
+    def __init__(self, message: str, *, details: Any = None) -> None:
+        super().__init__(
+            message=message,
+            code="duplicate_dataset",
+            status_code=status.HTTP_409_CONFLICT,
+            details=details,
+        )
+
+
+class ResourceNotFoundError(AppError):
+    """Raised when a requested resource does not exist."""
+
+    def __init__(self, message: str, *, code: str = "not_found") -> None:
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+
 def _error_payload(code: str, message: str, details: Any = None) -> dict[str, Any]:
     body: dict[str, Any] = {"error": {"code": code, "message": message}}
     if details is not None:

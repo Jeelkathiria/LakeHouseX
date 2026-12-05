@@ -45,6 +45,14 @@ class IngestionJob(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         server_default="pending",
         nullable=False,
     )
+    original_filename: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    file_format: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    file_size_bytes: Mapped[int] = mapped_column(BigInteger, server_default="0", nullable=False)
+    content_checksum: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        index=True,
+        nullable=True,
+    )
     records_processed: Mapped[int] = mapped_column(
         BigInteger,
         server_default="0",

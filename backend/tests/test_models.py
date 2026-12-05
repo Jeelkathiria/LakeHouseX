@@ -54,12 +54,17 @@ def test_model_relationships_and_persistence(db_session: Session) -> None:
         workspace_id=workspace.id,
         source_id=source.id,
         name="orders_raw",
+        original_filename="orders_raw.parquet",
         description="Raw orders table",
         file_format="parquet",
+        file_size_bytes=2048,
         storage_layer="bronze",
         record_count=100,
         schema_metadata={"columns": [{"name": "order_id", "type": "string"}]},
+        storage_bucket="lakehousex-raw",
+        storage_object_key=f"workspaces/{workspace.id}/datasets/orders_raw/original/orders_raw.parquet",
         storage_location="s3://lakehousex-raw/orders_raw",
+        content_checksum="a" * 64,
     )
     pipeline = Pipeline(
         workspace_id=workspace.id,

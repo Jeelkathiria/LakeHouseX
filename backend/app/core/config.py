@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal, Optional
 from urllib.parse import quote, unquote
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Resolve paths: <repo>/backend/app/core/config.py
@@ -50,6 +50,25 @@ class Settings(BaseSettings):
     db_pool_recycle: int = 1800
     db_echo: bool = False
 
+    # MinIO Object Storage (no hardcoded credentials)
+    minio_endpoint: str = "localhost:9000"
+    minio_access_key: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices("MINIO_ACCESS_KEY", "MINIO_ROOT_USER"),
+    )
+    minio_secret_key: Optional[str] = Field(
+        default=None,
+        validation_alias=AliasChoices("MINIO_SECRET_KEY", "MINIO_ROOT_PASSWORD"),
+    )
+    minio_bucket_raw: str = "lakehousex-raw"
+    minio_secure: bool = False
+
+    # File Ingestion Limits
+    max_upload_size_bytes: int = 50 * 1024 * 1024  # 50 MB default
+    upload_chunk_size_bytes: int = 1024 * 1024  # 1 MB streaming chunks
+    preview_max_rows: int = 50
+    schema_sample_limit: int = 5
+
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, value: str) -> str:
@@ -64,8 +83,15 @@ class Settings(BaseSettings):
     @classmethod
     def validate_api_prefix(cls, value: str) -> str:
         """Ensure API prefix starts with a single leading slash and has no trailing slash."""
-        cleaned = "/" + value.strip().strip("/")
-        return cleaned
+        return "/" + value.strip().strip("/")
+
+    @field_validator("max_upload_size_bytes", "upload_chunk_size_bytes", "preview_max_rows", "schema_sample_limit")
+    @classmethod
+    def validate_positive_int(cls, value: int) -> int:
+        """Ensure configured numeric limits are strictly positive."""
+        if value <= 0:
+            raise ValueError("Configuration limit must be greater than zero.")
+        return value
 
     @property
     def is_production(self) -> bool:
