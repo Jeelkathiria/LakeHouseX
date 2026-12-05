@@ -21,7 +21,7 @@ services:
       - lakehousex-network
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/minio:latest
     container_name: lakehousex-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
