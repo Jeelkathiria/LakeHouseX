@@ -1,0 +1,18 @@
+[2026-12-05T08:38:22.790+0000] {local_task_job_runner.py:123} INFO - ::group::Pre task execution logs
+[2026-12-05T08:38:22.845+0000] {taskinstance.py:2614} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: lakehousex_medallion_pipeline.transform_silver lhx_f94584417559466599cdb436b6c1edd3 [queued]>
+[2026-12-05T08:38:22.864+0000] {taskinstance.py:2614} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: lakehousex_medallion_pipeline.transform_silver lhx_f94584417559466599cdb436b6c1edd3 [queued]>
+[2026-12-05T08:38:22.866+0000] {taskinstance.py:2867} INFO - Starting attempt 1 of 3
+[2026-12-05T08:38:22.889+0000] {taskinstance.py:2890} INFO - Executing <Task(PythonOperator): transform_silver> on 2026-12-05 08:38:17.862118+00:00
+[2026-12-05T08:38:22.907+0000] {logging_mixin.py:190} WARNING - /home/airflow/.local/lib/python3.12/site-packages/airflow/task/task_runner/standard_task_runner.py:70 DeprecationWarning: This process (pid=487) is multi-threaded, use of fork() may lead to deadlocks in the child.
+[2026-12-05T08:38:22.910+0000] {standard_task_runner.py:72} INFO - Started process 488 to run task
+[2026-12-05T08:38:22.907+0000] {standard_task_runner.py:104} INFO - Running: ['airflow', 'tasks', 'run', 'lakehousex_medallion_pipeline', 'transform_silver', 'lhx_f94584417559466599cdb436b6c1edd3', '--job-id', '21', '--raw', '--subdir', 'DAGS_FOLDER/lakehousex_medallion_dag.py', '--cfg-path', '/tmp/tmpkxugssr6']
+[2026-12-05T08:38:22.913+0000] {standard_task_runner.py:105} INFO - Job 21: Subtask transform_silver
+[2026-12-05T08:38:23.040+0000] {task_command.py:467} INFO - Running <TaskInstance: lakehousex_medallion_pipeline.transform_silver lhx_f94584417559466599cdb436b6c1edd3 [running]> on host 7efca3122331
+[2026-12-05T08:38:23.236+0000] {taskinstance.py:3134} INFO - Exporting env vars: AIRFLOW_CTX_DAG_OWNER='lakehousex' AIRFLOW_CTX_DAG_ID='lakehousex_medallion_pipeline' AIRFLOW_CTX_TASK_ID='transform_silver' AIRFLOW_CTX_EXECUTION_DATE='2026-12-05T08:38:17.862118+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='lhx_f94584417559466599cdb436b6c1edd3'
+[2026-12-05T08:38:23.239+0000] {taskinstance.py:732} INFO - ::endgroup::
+[2026-12-05T08:38:26.704+0000] {python.py:240} INFO - Done. Returned value was: {'silver_table_id': 'fa130944-2a66-4f86-b209-d6a3fdb1df04', 'silver_snapshot_id': '8681866220548345375', 'silver_record_count': 3, 'rejected_record_count': 4, 'transformation_run_id': '5c5a2d2a-b8f7-4f95-93d8-29e8de3c9869'}
+[2026-12-05T08:38:26.758+0000] {taskinstance.py:341} INFO - ::group::Post task execution logs
+[2026-12-05T08:38:26.759+0000] {taskinstance.py:353} INFO - Marking task as SUCCESS. dag_id=lakehousex_medallion_pipeline, task_id=transform_silver, run_id=lhx_f94584417559466599cdb436b6c1edd3, execution_date=20261205T083817, start_date=20261205T083822, end_date=20261205T083826
+[2026-12-05T08:38:26.838+0000] {local_task_job_runner.py:266} INFO - Task exited with return code 0
+[2026-12-05T08:38:26.886+0000] {taskinstance.py:3901} INFO - 1 downstream tasks scheduled from follow-on schedule check
+[2026-12-05T08:38:26.890+0000] {local_task_job_runner.py:245} INFO - ::endgroup::

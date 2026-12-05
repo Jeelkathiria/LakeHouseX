@@ -15,6 +15,9 @@ if TYPE_CHECKING:
     from app.models.data_source import DataSource
     from app.models.ingestion_job import IngestionJob
     from app.models.quality_result import QualityResult
+    from app.models.silver_table import SilverTable
+    from app.models.transformation_rule import TransformationRule
+    from app.models.transformation_run import TransformationRun
     from app.models.workspace import Workspace
 
 
@@ -89,4 +92,17 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     bronze_processing_runs: Mapped[list["BronzeProcessing"]] = relationship(
         back_populates="dataset",
         cascade="all, delete-orphan",
+    )
+    transformation_rules: Mapped[list["TransformationRule"]] = relationship(
+        back_populates="dataset",
+        cascade="all, delete-orphan",
+    )
+    transformation_runs: Mapped[list["TransformationRun"]] = relationship(
+        back_populates="dataset",
+        cascade="all, delete-orphan",
+    )
+    silver_table: Mapped[Optional["SilverTable"]] = relationship(
+        back_populates="dataset",
+        cascade="all, delete-orphan",
+        uselist=False,
     )

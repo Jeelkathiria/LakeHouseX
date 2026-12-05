@@ -1,61 +1,50 @@
-# LakeHouseX Backend (Phases 1 – 3)
+# LakeHouseX Backend (Phases 1 – 6)
 
-FastAPI backend providing health/metadata endpoints, PostgreSQL metadata persistence (SQLAlchemy 2.x + Alembic), streaming raw file ingestion to MinIO (`lakehousex-raw`), and Apache Spark + Apache Iceberg Bronze table processing (`lakehousex-lakehouse`).
+FastAPI backend providing health/metadata endpoints, PostgreSQL metadata persistence (SQLAlchemy 2.x + Alembic), streaming raw file ingestion (`lakehousex-raw`), Apache Spark + Iceberg Bronze/Silver/Rejected/Gold lakehouse processing (`lakehousex-lakehouse`), PySpark Transformation Engine, and Apache Airflow orchestration.
 
 ---
 
-## 1. Architecture
+## 1. End-to-End Medallion Workflow
 
 ```text
-Client (multipart/form-data)
+Client / Apache Airflow (`lakehousex_medallion_pipeline`)
   │
-  ├──► POST /api/v1/ingestion/upload (Phase 2)
-  │      ├── file_validator.py   Stream chunks -> temp file + SHA-256 + size/ext checks
-  │      ├── schema_detector.py  Validate CSV/JSON/NDJSON & conservatively infer schema
-  │      └── storage_service.py  Store untouched original in MinIO `lakehousex-raw`
-  │
-  └──► POST /api/v1/bronze/process/{dataset_id} (Phase 3)
-         ├── bronze_orchestrator.py  PENDING -> RUNNING -> COMPLETED/FAILED + idempotency
-         ├── bronze_service.py       Stream raw from MinIO -> staging -> Spark read
-         ├── bronze_reader.py        Preserve source columns/nulls + attach `_lhx_*` metadata
-         └── bronze_writer.py        Write Iceberg v2 (`JdbcCatalog` + `S3FileIO`) in `lakehousex-lakehouse`
+  ├──► POST /api/v1/ingestion/upload                (Phase 2: CSV/JSON/NDJSON -> MinIO raw)
+  ├──► POST /api/v1/bronze/process/{dataset_id}     (Phase 3: Spark -> Iceberg v2 Bronze)
+  ├──► POST /api/v1/transformations/execute/{id}    (Phase 4: Rules, Cleaning, Metrics, Quarantine)
+  ├──► POST /api/v1/silver/process/{dataset_id}     (Phase 5: Valid -> Silver Iceberg, Invalid -> Rejected Iceberg)
+  ├──► POST /api/v1/gold/transformations/{id}/execute (Phase 5: Safe Analytics -> Gold Iceberg)
+  └──► POST /api/v1/orchestration/trigger           (Phase 6: Trigger Airflow DAG & track PipelineRuns)
 ```
 
 ---
 
-## 2. Key Environment Variables
+## 2. Environment Variables
 
 Copy [.env.example](.env.example) (or root [../.env.example](../.env.example)) to `.env`. Never commit `.env` files.
 
 | Variable | Description | Default / Example |
 | --- | --- | --- |
-| `ENVIRONMENT` | `development`, `staging`, `production`, `test` | `development` |
-| `API_V1_PREFIX` | Versioned API prefix | `/api/v1` |
 | `DATABASE_URL` | PostgreSQL SQLAlchemy psycopg3 URL | `postgresql+psycopg://postgres:...@localhost:5434/lakehouse_db` |
 | `MINIO_ENDPOINT` | MinIO host:port (`minio:9000` inside Compose) | `localhost:9000` |
-| `MINIO_ACCESS_KEY` | MinIO access key (or `MINIO_ROOT_USER`) | `change_me_minio_user` |
-| `MINIO_SECRET_KEY` | MinIO secret key (or `MINIO_ROOT_PASSWORD`) | `change_me_minio_password` |
 | `MINIO_BUCKET_RAW` | Bucket for untouched raw files | `lakehousex-raw` |
-| `MINIO_BUCKET_LAKEHOUSE` | Bucket for Apache Iceberg warehouse | `lakehousex-lakehouse` |
+| `MINIO_BUCKET_LAKEHOUSE` | Bucket for Iceberg Bronze/Silver/Rejected/Gold | `lakehousex-lakehouse` |
 | `SPARK_CONNECT_URL` | Spark Connect gRPC endpoint (blank for `local[*]`) | `sc://localhost:15002` |
-| `ICEBERG_CATALOG_NAME` | Spark SQL catalog identifier | `lhx_bronze` |
+| `ICEBERG_CATALOG_NAME` | Spark SQL Iceberg catalog identifier | `lhx_bronze` |
 | `ICEBERG_CATALOG_TYPE` | Iceberg catalog backend (`jdbc`) | `jdbc` |
 | `ICEBERG_JDBC_SCHEMA` | Isolated PostgreSQL schema for Iceberg catalog | `iceberg_catalog` |
-| `BRONZE_PREVIEW_MAX_ROWS` | Max rows returned by Bronze table preview | `100` |
+| `AIRFLOW_BASE_URL` | Apache Airflow REST API base URL | `http://localhost:8080` |
+| `AIRFLOW_DAG_ID` | Primary medallion Airflow DAG ID | `lakehousex_medallion_pipeline` |
 
 ---
 
 ## 3. Infrastructure, Migrations & Running API
 
-Start MinIO & Spark Connect (`lakehousex-spark-connect` runs Spark 4.0 + Java 17 + Iceberg 1.12.0 `S3FileIO`):
-
 ```powershell
-docker compose up -d minio spark-connect
-```
+# 1. Start MinIO, Spark Connect & Airflow
+docker compose up -d minio spark-connect airflow-webserver airflow-scheduler
 
-Run Alembic migrations and start Uvicorn:
-
-```powershell
+# 2. Apply migrations & start Uvicorn
 cd backend
 .\.venv\Scripts\alembic.exe upgrade head
 .\.venv\Scripts\uvicorn.exe app.main:app --reload --host 0.0.0.0 --port 8000
@@ -63,26 +52,15 @@ cd backend
 
 ---
 
-## 4. API Endpoints (`/api/v1`)
+## 4. API Endpoints Summary (`/api/v1`)
 
-### Health & Info (Phase 1)
-- `GET /api/v1/health` — Application liveness status
-- `GET /api/v1/health/database` — Live PostgreSQL connectivity check
-- `GET /api/v1/info` — Application metadata and environment
-
-### Raw Ingestion & Datasets (Phase 2)
-- `POST /api/v1/ingestion/upload` — Upload CSV/JSON/NDJSON, detect schema, store in `lakehousex-raw`
-- `GET /api/v1/ingestion/jobs` / `GET /api/v1/ingestion/jobs/{job_id}` — Ingestion job history
-- `GET /api/v1/datasets` / `GET /api/v1/datasets/{dataset_id}` — Dataset catalog and schema profile
-- `GET /api/v1/datasets/{dataset_id}/preview` — Bounded raw record preview from MinIO
-
-### Bronze Data Lakehouse (Phase 3)
-- `POST /api/v1/bronze/process/{dataset_id}` — Trigger or return idempotent Iceberg Bronze processing (`{"ingestion_job_id": "...", "reprocess": false}`)
-- `GET /api/v1/bronze/tables` — List registered Iceberg Bronze tables (`workspace_id`, `search`, pagination)
-- `GET /api/v1/bronze/tables/{table_id}` — Bronze table metadata and Spark/Iceberg schema
-- `GET /api/v1/bronze/tables/{table_id}/preview` — Bounded preview (`limit`, `offset`) read directly from Apache Iceberg
-- `GET /api/v1/bronze/processing` — Processing run history (`workspace_id`, `dataset_id`, `status`)
-- `GET /api/v1/bronze/processing/{processing_id}` — Single processing run status and snapshot details
+- **Health & Info (Phase 1):** `/api/v1/health`, `/api/v1/health/database`, `/api/v1/info`
+- **Ingestion & Datasets (Phase 2):** `/api/v1/ingestion/upload`, `/api/v1/ingestion/jobs`, `/api/v1/datasets`, `/api/v1/datasets/{id}/preview`
+- **Bronze Lakehouse (Phase 3):** `/api/v1/bronze/process/{dataset_id}`, `/api/v1/bronze/tables`, `/api/v1/bronze/tables/{id}/preview`, `/api/v1/bronze/processing`
+- **PySpark Transformation Engine (Phase 4):** `/api/v1/transformations/rules`, `/api/v1/transformations/execute/{dataset_id}`, `/api/v1/transformations/{run_id}`, `/api/v1/transformations/{run_id}/metrics`, `/api/v1/transformations/{run_id}/rejected-records`, `/api/v1/transformations/{run_id}/preview`, `/api/v1/transformations/{run_id}/retry`
+- **Silver & Rejected Quarantine (Phase 5):** `/api/v1/silver/process/{dataset_id}`, `/api/v1/silver/tables`, `/api/v1/silver/tables/{id}/preview`, `/api/v1/silver/rejected-records`
+- **Gold Lakehouse (Phase 5):** `/api/v1/gold/transformations`, `/api/v1/gold/transformations/{id}/execute`, `/api/v1/gold/tables`, `/api/v1/gold/tables/{id}/preview`
+- **Airflow Orchestration (Phase 6):** `/api/v1/orchestration/health`, `/api/v1/orchestration/pipelines`, `/api/v1/orchestration/trigger`, `/api/v1/orchestration/runs`, `/api/v1/orchestration/runs/{id}/tasks`, `/api/v1/orchestration/runs/{id}/logs`
 
 ---
 
@@ -91,5 +69,3 @@ cd backend
 ```powershell
 .\backend\.venv\Scripts\pytest.exe backend/tests -v
 ```
-
-See [../docs/bronze-layer.md](../docs/bronze-layer.md) for deep technical details on Spark Connect, Iceberg `S3FileIO`, `_lhx_*` metadata columns, and troubleshooting.

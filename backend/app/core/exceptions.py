@@ -55,10 +55,10 @@ class StorageUnavailableError(AppError):
 class FileValidationError(AppError):
     """Raised when an uploaded file fails format, content, or schema validation."""
 
-    def __init__(self, message: str, *, details: Any = None) -> None:
+    def __init__(self, message: str, *, code: str = "invalid_file", details: Any = None) -> None:
         super().__init__(
             message=message,
-            code="invalid_file",
+            code=code,
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             details=details,
         )
@@ -119,13 +119,37 @@ class SparkProcessingError(AppError):
 
 
 class BronzeProcessingConflictError(AppError):
-    """Raised when a concurrent or conflicting Bronze processing state prevents execution."""
+    """Raised when a concurrent or conflicting processing state prevents execution."""
 
-    def __init__(self, message: str, *, details: Any = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "bronze_processing_conflict",
+        details: Any = None,
+    ) -> None:
         super().__init__(
             message=message,
-            code="bronze_processing_conflict",
+            code=code,
             status_code=status.HTTP_409_CONFLICT,
+            details=details,
+        )
+
+
+class AirflowUnavailableError(AppError):
+    """Raised when Apache Airflow webserver/REST API is unavailable or fails."""
+
+    def __init__(
+        self,
+        message: str = "Apache Airflow orchestration service is currently unavailable.",
+        *,
+        code: str = "airflow_unavailable",
+        details: Any = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             details=details,
         )
 

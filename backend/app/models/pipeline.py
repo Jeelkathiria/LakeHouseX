@@ -9,6 +9,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Index,
     String,
     Text,
     UniqueConstraint,
@@ -55,9 +56,12 @@ class Pipeline(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class PipelineRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
-    """Execution history record for a data pipeline."""
+    """Execution history record for a data pipeline and Apache Airflow DAG run."""
 
     __tablename__ = "pipeline_runs"
+    __table_args__ = (
+        Index("ix_pipeline_runs_airflow_dag_run", "airflow_dag_id", "airflow_dag_run_id"),
+    )
 
     pipeline_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -65,6 +69,41 @@ class PipelineRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         index=True,
         nullable=False,
     )
+    workspace_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("workspaces.id", ondelete="CASCADE"),
+        index=True,
+        nullable=True,
+    )
+    dataset_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("datasets.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    bronze_table_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("bronze_tables.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    silver_table_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("silver_tables.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    gold_table_ids: Mapped[list[str]] = mapped_column(
+        JSONBType,
+        default=list,
+        nullable=False,
+    )
+    airflow_dag_id: Mapped[Optional[str]] = mapped_column(String(150), index=True, nullable=True)
+    airflow_dag_run_id: Mapped[Optional[str]] = mapped_column(String(200), index=True, nullable=True)
+    trigger_source: Mapped[str] = mapped_column(
+        String(40),
+        server_default="manual",
+        nullable=False,
+    )
+    execution_key: Mapped[Optional[str]] = mapped_column(String(128), index=True, nullable=True)
     status: Mapped[str] = mapped_column(
         String(40),
         index=True,
@@ -79,11 +118,19 @@ class PipelineRun(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    duration_ms: Mapped[Optional[int]] = mapped_column(BigInteger, nullable=True)
     records_processed: Mapped[int] = mapped_column(
         BigInteger,
         server_default="0",
         nullable=False,
     )
+    failed_task: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    error_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    task_states: Mapped[dict[str, Any]] = mapped_column(
+        JSONBType,
+        default=dict,
+        nullable=False,
+    )
 
     pipeline: Mapped["Pipeline"] = relationship(back_populates="runs")
