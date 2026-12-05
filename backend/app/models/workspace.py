@@ -10,6 +10,8 @@ from app.db.base import Base
 from app.models.mixins import CreatedAtMixin, TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.bronze_processing import BronzeProcessing
+    from app.models.bronze_table import BronzeTable
     from app.models.data_source import DataSource
     from app.models.dataset import Dataset
     from app.models.ingestion_job import IngestionJob
@@ -42,6 +44,14 @@ class Workspace(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
     )
     pipelines: Mapped[list["Pipeline"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    bronze_tables: Mapped[list["BronzeTable"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    bronze_processing_runs: Mapped[list["BronzeProcessing"]] = relationship(
         back_populates="workspace",
         cascade="all, delete-orphan",
     )

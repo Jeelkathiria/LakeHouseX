@@ -11,6 +11,7 @@ from app.db.base import Base
 from app.models.mixins import CreatedAtMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.bronze_processing import BronzeProcessing
     from app.models.data_source import DataSource
     from app.models.dataset import Dataset
     from app.models.workspace import Workspace
@@ -71,3 +72,7 @@ class IngestionJob(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     workspace: Mapped["Workspace"] = relationship(back_populates="ingestion_jobs")
     source: Mapped["DataSource"] = relationship(back_populates="ingestion_jobs")
     dataset: Mapped[Optional["Dataset"]] = relationship(back_populates="ingestion_jobs")
+    bronze_processing_runs: Mapped[list["BronzeProcessing"]] = relationship(
+        back_populates="ingestion_job",
+        cascade="all, delete-orphan",
+    )

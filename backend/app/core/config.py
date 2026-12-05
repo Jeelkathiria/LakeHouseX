@@ -61,6 +61,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("MINIO_SECRET_KEY", "MINIO_ROOT_PASSWORD"),
     )
     minio_bucket_raw: str = "lakehousex-raw"
+    minio_bucket_lakehouse: str = "lakehousex-lakehouse"
     minio_secure: bool = False
 
     # File Ingestion Limits
@@ -68,6 +69,26 @@ class Settings(BaseSettings):
     upload_chunk_size_bytes: int = 1024 * 1024  # 1 MB streaming chunks
     preview_max_rows: int = 50
     schema_sample_limit: int = 5
+
+    # Spark & Apache Iceberg Bronze Layer (Phase 3)
+    spark_app_name: str = "LakeHouseX-Bronze"
+    spark_connect_url: Optional[str] = "sc://localhost:15002"
+    spark_master: str = "local[*]"
+    spark_driver_memory: str = "2g"
+    spark_jars_packages: str = (
+        "org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.12.0,"
+        "org.apache.iceberg:iceberg-aws-bundle:1.12.0,"
+        "org.postgresql:postgresql:42.7.5"
+    )
+    spark_staging_dir: str = str(ROOT_DIR / "data" / "bronze_staging")
+    spark_container_staging_dir: str = "/data/bronze_staging"
+    iceberg_catalog_name: str = "lhx_bronze"
+    iceberg_catalog_type: str = "jdbc"
+    iceberg_jdbc_schema: str = "iceberg_catalog"
+    iceberg_warehouse_prefix: str = "warehouse"
+    iceberg_s3_region: str = "us-east-1"
+    bronze_processing_timeout_seconds: int = 300
+    bronze_preview_max_rows: int = 100
 
     @field_validator("log_level")
     @classmethod
@@ -85,7 +106,14 @@ class Settings(BaseSettings):
         """Ensure API prefix starts with a single leading slash and has no trailing slash."""
         return "/" + value.strip().strip("/")
 
-    @field_validator("max_upload_size_bytes", "upload_chunk_size_bytes", "preview_max_rows", "schema_sample_limit")
+    @field_validator(
+        "max_upload_size_bytes",
+        "upload_chunk_size_bytes",
+        "preview_max_rows",
+        "schema_sample_limit",
+        "bronze_processing_timeout_seconds",
+        "bronze_preview_max_rows",
+    )
     @classmethod
     def validate_positive_int(cls, value: int) -> int:
         """Ensure configured numeric limits are strictly positive."""
@@ -97,6 +125,33 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Return True when running in production mode."""
         return self.environment == "production"
+
+    @property
+    def minio_endpoint_url(self) -> str:
+        """Return full HTTP/HTTPS endpoint URL for Iceberg S3FileIO."""
+        ep = self.minio_endpoint.strip()
+        if ep.startswith("http://") or ep.startswith("https://"):
+            return ep.rstrip("/")
+        scheme = "https" if self.minio_secure else "http"
+        return f"{scheme}://{ep}"
+
+    @property
+    def iceberg_warehouse_uri(self) -> str:
+        """Return S3 warehouse URI for Apache Iceberg catalog."""
+        prefix = self.iceberg_warehouse_prefix.strip("/")
+        if prefix:
+            return f"s3://{self.minio_bucket_lakehouse}/{prefix}"
+        return f"s3://{self.minio_bucket_lakehouse}"
+
+    @property
+    def iceberg_jdbc_uri(self) -> Optional[str]:
+        """Return PostgreSQL JDBC URI when using Iceberg JdbcCatalog locally."""
+        if not self.postgres_db:
+            return None
+        return (
+            f"jdbc:postgresql://{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+            f"?currentSchema={self.iceberg_jdbc_schema}"
+        )
 
     @property
     def cors_origins_list(self) -> list[str]:

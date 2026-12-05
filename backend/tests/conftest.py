@@ -9,7 +9,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -104,6 +104,15 @@ def test_engine():
             connect_args={"check_same_thread": False},
             poolclass=StaticPool,
         )
+
+        @event.listens_for(engine, "connect")
+        def _sqlite_do_connect(dbapi_connection: Any, _connection_record: Any) -> None:
+            # Disable pysqlite implicit transactions so SAVEPOINT rollbacks isolate every test
+            dbapi_connection.isolation_level = None
+
+        @event.listens_for(engine, "begin")
+        def _sqlite_do_begin(conn: Any) -> None:
+            conn.exec_driver_sql("BEGIN")
 
     Base.metadata.create_all(bind=engine)
     yield engine

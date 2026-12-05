@@ -1,6 +1,8 @@
 """SQLAlchemy ORM models registry for Alembic discovery and application imports."""
 
 from app.db.base import Base
+from app.models.bronze_processing import BronzeProcessing
+from app.models.bronze_table import BronzeTable
 from app.models.data_source import DataSource
 from app.models.dataset import Dataset
 from app.models.ingestion_job import IngestionJob
@@ -20,4 +22,6 @@ __all__ = [
     "Pipeline",
     "PipelineRun",
     "QualityResult",
+    "BronzeTable",
+    "BronzeProcessing",
 ]

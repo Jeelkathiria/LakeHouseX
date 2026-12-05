@@ -10,6 +10,8 @@ from app.db.base import Base
 from app.models.mixins import JSONBType, TimestampMixin, UUIDPrimaryKeyMixin
 
 if TYPE_CHECKING:
+    from app.models.bronze_processing import BronzeProcessing
+    from app.models.bronze_table import BronzeTable
     from app.models.data_source import DataSource
     from app.models.ingestion_job import IngestionJob
     from app.models.quality_result import QualityResult
@@ -76,6 +78,15 @@ class Dataset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         passive_deletes=True,
     )
     quality_results: Mapped[list["QualityResult"]] = relationship(
+        back_populates="dataset",
+        cascade="all, delete-orphan",
+    )
+    bronze_table: Mapped[Optional["BronzeTable"]] = relationship(
+        back_populates="dataset",
+        cascade="all, delete-orphan",
+        uselist=False,
+    )
+    bronze_processing_runs: Mapped[list["BronzeProcessing"]] = relationship(
         back_populates="dataset",
         cascade="all, delete-orphan",
     )

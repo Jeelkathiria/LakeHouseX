@@ -99,6 +99,37 @@ class ResourceNotFoundError(AppError):
         )
 
 
+class SparkProcessingError(AppError):
+    """Raised when Spark session initialization or Iceberg processing fails."""
+
+    def __init__(
+        self,
+        message: str = "Bronze Lakehouse processing failed.",
+        *,
+        code: str = "bronze_processing_error",
+        status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR,
+        details: Any = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            code=code,
+            status_code=status_code,
+            details=details,
+        )
+
+
+class BronzeProcessingConflictError(AppError):
+    """Raised when a concurrent or conflicting Bronze processing state prevents execution."""
+
+    def __init__(self, message: str, *, details: Any = None) -> None:
+        super().__init__(
+            message=message,
+            code="bronze_processing_conflict",
+            status_code=status.HTTP_409_CONFLICT,
+            details=details,
+        )
+
+
 def _error_payload(code: str, message: str, details: Any = None) -> dict[str, Any]:
     body: dict[str, Any] = {"error": {"code": code, "message": message}}
     if details is not None:

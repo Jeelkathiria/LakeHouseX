@@ -1,84 +1,54 @@
 # LakeHouseX
-<<<<<<< HEAD
 
-LakeHouseX is an end-to-end **Data Lakehouse Platform** engineered to demonstrate production-oriented Data Engineering architecture, modular service design, and modern web observability.
+LakeHouseX is an end-to-end **Data Lakehouse Platform** engineered with modular FastAPI services, PostgreSQL metadata tracking, MinIO S3-compatible object storage, Apache Spark 4.0, and Apache Iceberg v2 Bronze tables.
 
 ## Current Implementation Status
 
-**Phase 1: Project Foundation & Setup (In Progress / Foundation Complete)**
-
-| Component | Status | Notes |
-| --- | --- | --- |
-| Repository & directory structure | Implemented | Modular `frontend/`, `backend/`, `infrastructure/`, `data/`, `docs/`, `scripts/` layout |
-| Environment & security baseline | Implemented | `.env.example`, `.gitignore`, environment-driven CORS, database, and MinIO configuration |
-| Frontend foundation | Implemented | React + TypeScript + Vite + Tailwind CSS + React Router + shadcn/ui & Recharts prepared |
-| Backend API foundation | Implemented | FastAPI + Uvicorn + Pydantic Settings + SQLAlchemy base + `GET /api/health` + pytest |
-| Core infrastructure (Compose) | Implemented | PostgreSQL 16 and MinIO with persistent volumes, health checks, and port mappings |
-| Landing page & dashboard UI | Planned | Scheduled for Phase 2+ |
-| Data ingestion, Spark, Airflow, Iceberg, dbt | Planned | Scheduled for later phases |
+| Phase | Component | Status | Notes |
+| --- | --- | --- | --- |
+| Phase 1 | Backend Foundation & PostgreSQL | Implemented | FastAPI, SQLAlchemy 2.x, Alembic migrations, structured logging, health & info endpoints |
+| Phase 2 | Raw File Ingestion Engine | Implemented | Streaming CSV/JSON/NDJSON uploads, SHA-256 checksums, schema inference, MinIO `lakehousex-raw` |
+| Phase 3 | Bronze Data Lakehouse | Implemented | PySpark (`SparkConnect` 4.0) + Apache Iceberg v2 (`JdbcCatalog` + `S3FileIO`), MinIO `lakehousex-lakehouse`, snapshots & previews |
+| Phase 4+ | Silver / Gold / Airflow / dbt | Planned | Scheduled for upcoming phases |
 
 ## Technology Stack
 
-### Frontend
-- **React** + **TypeScript** + **Vite**
-- **Tailwind CSS** (`@tailwindcss/vite`)
-- **shadcn/ui** (prepared via `components.json`, CSS theme tokens, and `cn` utility)
-- **React Router** (`react-router-dom`)
-- **Recharts** (prepared for upcoming analytical visualizations)
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Recharts
+- **Backend:** Python 3.12+, FastAPI, Uvicorn, Pydantic v2, SQLAlchemy 2.x, Alembic, psycopg3
+- **Lakehouse Compute & Table Format:** Apache Spark 4.0 (`pyspark[connect]==4.0.5`), Apache Iceberg 1.12.0 (`S3FileIO` + PostgreSQL `JdbcCatalog`)
+- **Storage & Metadata:** MinIO (`pgsty/minio:latest`) and PostgreSQL 16
+- **Testing:** Pytest + HTTPX (unit, failure-mode, and live Spark/Iceberg/MinIO integration suites)
 
-### Backend
-- **Python 3.12+**
-- **FastAPI** + **Uvicorn**
-- **Pydantic** & **pydantic-settings**
-- **SQLAlchemy** + **psycopg** (prepared database integration)
-- **pytest** + **httpx**
+## Quick Start (Windows PowerShell)
 
-### Infrastructure (Phase 1)
-- **Docker** & **Docker Compose**
-- **PostgreSQL 16** (metadata and application persistence)
-- **MinIO** (S3-compatible object storage for lakehouse zones)
-
-### Planned Integrations (Future Phases)
-- **Apache Spark / PySpark** — distributed ETL/ELT processing
-- **Apache Airflow** — workflow orchestration and scheduling
-- **Apache Iceberg** — open table format with ACID transactions and time travel
-- **dbt** — SQL-based transformations and data quality testing
-
-## Quick Start
-
-1. **Create local environment file:**
-   ```bash
-   cp .env.example .env
+1. **Create local environment configuration:**
+   ```powershell
+   Copy-Item .env.example .env
    ```
-   Update the placeholder passwords in `.env` before starting services.
+   Fill in PostgreSQL (`5434`) and MinIO credentials in `.env` before starting services.
 
-2. **Start infrastructure services (PostgreSQL & MinIO):**
-   ```bash
-   docker compose up -d
+2. **Start MinIO & Apache Spark Connect containers:**
+   ```powershell
+   docker compose up -d minio spark-connect
    ```
 
-3. **Start the backend API:**
-   ```bash
+3. **Apply Alembic migrations & start the FastAPI backend:**
+   ```powershell
    cd backend
-   python -m venv .venv
-   # Activate virtual environment (Windows PowerShell: .\.venv\Scripts\Activate.ps1 | Linux/macOS: source .venv/bin/activate)
-   pip install -r requirements.txt
-   uvicorn app.main:app --reload
+   .\.venv\Scripts\alembic.exe upgrade head
+   .\.venv\Scripts\uvicorn.exe app.main:app --reload --host 0.0.0.0 --port 8000
    ```
-   Health endpoint: `http://localhost:8000/api/health`
+   API docs: `http://localhost:8000/docs` | Health: `http://localhost:8000/api/v1/health/database`
 
-4. **Start the frontend dev server:**
-   ```bash
+4. **Start the frontend dev server (optional):**
+   ```powershell
    cd frontend
    npm install
    npm run dev
    ```
-   Frontend dev server: `http://localhost:5173`
 
 ## Documentation
 
 - [Architecture Overview](docs/architecture.md)
-- [Development Guide](docs/development.md)
-=======
-LakeHouseX – An end-to-end data lakehouse platform for scalable data ingestion, distributed processing, workflow orchestration, and analytics using PySpark, Apache Airflow, and Apache Iceberg.
->>>>>>> origin/main
+- [Bronze Data Lakehouse Guide](docs/bronze-layer.md)
+- [Backend Service & API Guide](backend/README.md)

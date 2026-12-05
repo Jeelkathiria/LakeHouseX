@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_v1_router
+from app.bronze.spark_session import spark_session_manager
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
@@ -26,6 +27,7 @@ async def lifespan(_app: FastAPI):
         settings.environment,
     )
     yield
+    spark_session_manager.stop()
     reset_db_state()
     logger.info("Shutdown complete for %s", settings.app_name)
 

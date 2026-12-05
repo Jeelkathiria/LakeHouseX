@@ -42,11 +42,65 @@ services:
     networks:
       - lakehousex-network
 
+  spark-connect:
+    image: apache/spark:4.0.0-scala2.13-java17-python3-ubuntu
+    container_name: lakehousex-spark-connect
+    restart: unless-stopped
+    user: root
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      AWS_REGION: ${ICEBERG_S3_REGION:-us-east-1}
+      HOME: /tmp
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - bash
+      - -lc
+      - >-
+        exec /opt/spark/sbin/start-connect-server.sh --wait
+        --master local[*]
+        --driver-memory ${SPARK_DRIVER_MEMORY:-2g}
+        --packages ${SPARK_JARS_PACKAGES:-org.apache.iceberg:iceberg-spark-runtime-4.0_2.13:1.12.0,org.apache.iceberg:iceberg-aws-bundle:1.12.0,org.postgresql:postgresql:42.7.5}
+        --conf spark.jars.ivy=/tmp/.ivy2
+        --conf spark.sql.session.timeZone=UTC
+        --conf spark.sql.extensions=org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}=org.apache.iceberg.spark.SparkCatalog
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.type=${ICEBERG_CATALOG_TYPE:-jdbc}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.uri=jdbc:postgresql://${SPARK_ICEBERG_JDBC_HOST:-host.docker.internal}:${SPARK_ICEBERG_JDBC_PORT:-${POSTGRES_PORT:-5434}}/${POSTGRES_DB}?currentSchema=${ICEBERG_JDBC_SCHEMA:-iceberg_catalog}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.jdbc.user=${POSTGRES_USER}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.jdbc.password=${POSTGRES_PASSWORD}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.jdbc.schema-version=V1
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.warehouse=s3://${MINIO_BUCKET_LAKEHOUSE:-lakehousex-lakehouse}/${ICEBERG_WAREHOUSE_PREFIX:-warehouse}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.io-impl=org.apache.iceberg.aws.s3.S3FileIO
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.s3.endpoint=${SPARK_ICEBERG_S3_ENDPOINT:-http://minio:9000}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.s3.path-style-access=true
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.client.region=${ICEBERG_S3_REGION:-us-east-1}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.s3.access-key-id=${MINIO_ROOT_USER}
+        --conf spark.sql.catalog.${ICEBERG_CATALOG_NAME:-lhx_bronze}.s3.secret-access-key=${MINIO_ROOT_PASSWORD}
+    ports:
+      - "${SPARK_CONNECT_PORT:-15002}:15002"
+      - "${SPARK_UI_PORT:-4040}:4040"
+    volumes:
+      - spark_ivy_cache:/tmp/.ivy2
+      - ./data/bronze_staging:/data/bronze_staging
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import socket; s=socket.socket(); s.settimeout(2); s.connect(('127.0.0.1', 15002)); s.close()\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - lakehousex-network
+
 volumes:
   postgres_data:
     name: lakehousex_postgres_data
   minio_data:
     name: lakehousex_minio_data
+  spark_ivy_cache:
+    name: lakehousex_spark_ivy_cache
 
 networks:
   lakehousex-network:
