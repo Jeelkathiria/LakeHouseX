@@ -1,0 +1,18 @@
+[2026-12-05T08:38:21.172+0000] {local_task_job_runner.py:123} INFO - ::group::Pre task execution logs
+[2026-12-05T08:38:21.234+0000] {taskinstance.py:2614} INFO - Dependencies all met for dep_context=non-requeueable deps ti=<TaskInstance: lakehousex_medallion_pipeline.verify_bronze_metadata lhx_f94584417559466599cdb436b6c1edd3 [queued]>
+[2026-12-05T08:38:21.254+0000] {taskinstance.py:2614} INFO - Dependencies all met for dep_context=requeueable deps ti=<TaskInstance: lakehousex_medallion_pipeline.verify_bronze_metadata lhx_f94584417559466599cdb436b6c1edd3 [queued]>
+[2026-12-05T08:38:21.256+0000] {taskinstance.py:2867} INFO - Starting attempt 1 of 3
+[2026-12-05T08:38:21.283+0000] {taskinstance.py:2890} INFO - Executing <Task(PythonOperator): verify_bronze_metadata> on 2026-12-05 08:38:17.862118+00:00
+[2026-12-05T08:38:21.299+0000] {logging_mixin.py:190} WARNING - /home/airflow/.local/lib/python3.12/site-packages/airflow/task/task_runner/standard_task_runner.py:70 DeprecationWarning: This process (pid=484) is multi-threaded, use of fork() may lead to deadlocks in the child.
+[2026-12-05T08:38:21.302+0000] {standard_task_runner.py:72} INFO - Started process 485 to run task
+[2026-12-05T08:38:21.311+0000] {standard_task_runner.py:104} INFO - Running: ['airflow', 'tasks', 'run', 'lakehousex_medallion_pipeline', 'verify_bronze_metadata', 'lhx_f94584417559466599cdb436b6c1edd3', '--job-id', '20', '--raw', '--subdir', 'DAGS_FOLDER/lakehousex_medallion_dag.py', '--cfg-path', '/tmp/tmp5u2ujnzh']
+[2026-12-05T08:38:21.316+0000] {standard_task_runner.py:105} INFO - Job 20: Subtask verify_bronze_metadata
+[2026-12-05T08:38:21.439+0000] {task_command.py:467} INFO - Running <TaskInstance: lakehousex_medallion_pipeline.verify_bronze_metadata lhx_f94584417559466599cdb436b6c1edd3 [running]> on host 7efca3122331
+[2026-12-05T08:38:21.657+0000] {taskinstance.py:3134} INFO - Exporting env vars: AIRFLOW_CTX_DAG_OWNER='lakehousex' AIRFLOW_CTX_DAG_ID='lakehousex_medallion_pipeline' AIRFLOW_CTX_TASK_ID='verify_bronze_metadata' AIRFLOW_CTX_EXECUTION_DATE='2026-12-05T08:38:17.862118+00:00' AIRFLOW_CTX_TRY_NUMBER='1' AIRFLOW_CTX_DAG_RUN_ID='lhx_f94584417559466599cdb436b6c1edd3'
+[2026-12-05T08:38:21.659+0000] {taskinstance.py:732} INFO - ::endgroup::
+[2026-12-05T08:38:22.081+0000] {python.py:240} INFO - Done. Returned value was: {'bronze_table_id': 'c221b291-0a66-4a8b-bc83-a570e915d732', 'snapshot_id': '923185139599440260', 'verified_rows': 7}
+[2026-12-05T08:38:22.143+0000] {taskinstance.py:341} INFO - ::group::Post task execution logs
+[2026-12-05T08:38:22.145+0000] {taskinstance.py:353} INFO - Marking task as SUCCESS. dag_id=lakehousex_medallion_pipeline, task_id=verify_bronze_metadata, run_id=lhx_f94584417559466599cdb436b6c1edd3, execution_date=20261205T083817, start_date=20261205T083821, end_date=20261205T083822
+[2026-12-05T08:38:22.248+0000] {local_task_job_runner.py:266} INFO - Task exited with return code 0
+[2026-12-05T08:38:22.311+0000] {taskinstance.py:3901} INFO - 0 downstream tasks scheduled from follow-on schedule check
+[2026-12-05T08:38:22.317+0000] {local_task_job_runner.py:245} INFO - ::endgroup::

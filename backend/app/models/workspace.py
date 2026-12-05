@@ -14,8 +14,13 @@ if TYPE_CHECKING:
     from app.models.bronze_table import BronzeTable
     from app.models.data_source import DataSource
     from app.models.dataset import Dataset
+    from app.models.gold_table import GoldTable
+    from app.models.gold_transformation import GoldTransformation
     from app.models.ingestion_job import IngestionJob
     from app.models.pipeline import Pipeline
+    from app.models.silver_table import SilverTable
+    from app.models.transformation_rule import TransformationRule
+    from app.models.transformation_run import TransformationRun
     from app.models.user import User
 
 
@@ -52,6 +57,26 @@ class Workspace(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         cascade="all, delete-orphan",
     )
     bronze_processing_runs: Mapped[list["BronzeProcessing"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    transformation_rules: Mapped[list["TransformationRule"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    transformation_runs: Mapped[list["TransformationRun"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    silver_tables: Mapped[list["SilverTable"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    gold_transformations: Mapped[list["GoldTransformation"]] = relationship(
+        back_populates="workspace",
+        cascade="all, delete-orphan",
+    )
+    gold_tables: Mapped[list["GoldTable"]] = relationship(
         back_populates="workspace",
         cascade="all, delete-orphan",
     )

@@ -1,40 +1,42 @@
-# LakeHouseX Architecture
+# LakeHouseX Architecture (Phases 1 – 6)
 
-This document outlines the implemented platform architecture through **Phase 3 (Bronze Data Lakehouse)** and upcoming medallion phases.
+This document describes the complete **LakeHouseX Data Engineering Platform** across raw ingestion, Medallion Apache Iceberg lakehouse storage, PySpark transformation & data quality quarantine, and Apache Airflow orchestration.
 
 ---
 
-## 1. Current Architecture (Phases 1 – 3 Implemented)
+## 1. Platform Architecture
 
 ```text
-+-------------------+        HTTP / JSON         +-----------------------------------+
-|  Frontend Shell   | -------------------------> |         FastAPI Backend           |
-|  React + Vite     |   CORS (env-configured)    | /api/v1/{health,info,ingestion,   |
-|  Tailwind + Router|                            |          datasets,bronze}         |
-+-------------------+                            +-----------------------------------+
-                                                   │           │               │
-                                  SQLAlchemy 2.x   │           │ MinIO SDK     │ Spark Connect
-                                  + Alembic        │           │               │ (sc://localhost:15002)
-                                                   ▼           ▼               ▼
++-------------------+      HTTP / JSON       +---------------------------------------------+
+|  Frontend UI      | ---------------------> |             FastAPI Backend                 |
+|  React + Vite     |   CORS (env-driven)    | /api/v1/{ingestion,datasets,bronze,         |
+|  (Phase 9 wiring) |                        |  transformations,silver,gold,orchestration} |
++-------------------+                        +---------------------------------------------+
+                                               │             │              │           │
+                       SQLAlchemy 2.x          │   MinIO SDK │ Spark Connect│  REST v1  │
+                       + Alembic               │             │ gRPC :15002  │  :8080    │
+                                               ▼             ▼              ▼           ▼
 +---------------------------------------------------------------------------------------------------+
-|                              Infrastructure (PostgreSQL + Docker Compose)                          |
-|   +-------------------------------+   +-----------------------------+   +-----------------------+ |
-|   | PostgreSQL 16                 |   | MinIO Object Storage        |   | Spark Connect 4.0     | |
-|   | - public.* metadata & runs    |   | - lakehousex-raw (Phase 2)  |   | - Java 17 + PySpark   | |
-|   | - iceberg_catalog.* pointers  |   | - lakehousex-lakehouse      |   | - Iceberg 1.12 S3FileIO| |
-|   +-------------------------------+   +-----------------------------+   +-----------------------+ |
+|                                   LakeHouseX Infrastructure                                        |
+|  +-----------------------+  +---------------------------+  +--------------------+  +------------+  |
+|  | PostgreSQL 16 (:5434) |  | MinIO (:9000 / :9001)     |  | Spark Connect 4.0  |  | Airflow    |  |
+|  | - public.* metadata   |  | - lakehousex-raw          |  | - Java 17 Runtime  |  | 2.10.5     |  |
+|  | - iceberg_catalog.*   |  | - lakehousex-lakehouse:   |  | - Iceberg 1.12.0   |  | LocalExec  |  |
+|  |   (Iceberg JdbcCatalog)|  |   * bronze_ws_*          |  | - S3FileIO         |  | + isolated |  |
+|  +-----------------------+  |   * silver_ws_*           |  +--------------------+  | airflow_db |  |
+|                             |   * rejected_ws_*         |                          +------------+  |
+|                             |   * gold_ws_*             |                                          |
+|                             +---------------------------+                                          |
 +---------------------------------------------------------------------------------------------------+
 ```
 
-### Implemented Modules
-- **Phase 1 — Foundation (`backend/app/core/`, `db/`, `models/`, `alembic/`):** Environment-driven `Settings`, structured logging, exception hierarchy, SQLAlchemy 2.x session pooling, and versioned Alembic migrations.
-- **Phase 2 — Raw Ingestion (`file_validator.py`, `schema_detector.py`, `ingestion_service.py`):** Streaming chunk validation, SHA-256 duplicate protection per workspace, conservative schema inference, and untouched raw storage in `lakehousex-raw`.
-- **Phase 3 — Bronze Lakehouse (`backend/app/bronze/`, `bronze_orchestrator.py`, `endpoints/bronze.py`):** Reads raw CSV/JSON/NDJSON via PySpark (`apache/spark:4.0.0` Spark Connect container), preserves duplicates/nulls, attaches `_lhx_*` metadata columns, writes Apache Iceberg v2 tables to `lakehousex-lakehouse` via `S3FileIO` (`JdbcCatalog` in PostgreSQL `iceberg_catalog`), tracks `BronzeTable` + `BronzeProcessing` state, and serves bounded Iceberg previews.
-
 ---
 
-## 2. Planned Roadmap (Phase 4+)
+## 2. Implemented Medallion Data Flow
 
-1. **Silver & Gold Medallion Zones:** Cleaned/deduplicated Silver Iceberg tables and analytics-ready Gold curated models (`dbt` SQL models and quality tests).
-2. **Orchestration:** Apache Airflow DAG scheduling, backfills, and SLA monitoring.
-3. **Interactive Control Plane UI:** Connecting the React frontend dashboards to the live `/api/v1` endpoints.
+1. **Raw Ingestion (Phase 2):** Streams uploaded CSV/JSON/NDJSON payloads into `lakehousex-raw` without altering source bytes, computing SHA-256 deduplication and conservative schema profiles.
+2. **Bronze Layer (Phase 3):** Spark Connect reads raw objects, attaches `_lhx_*` lineage columns (preserving nulls and duplicates), and writes snapshot-versioned Iceberg v2 tables under `bronze_ws_*`.
+3. **Transformation Engine (Phase 4):** Reads Bronze tables safely, runs configurable ordered rules & ANSI-safe `try_cast` schema enforcement, preserves original payloads in rejected records, and computes reconciled Spark metrics (`input = processed + rejected + duplicates_removed`).
+4. **Silver & Rejected Layers (Phase 5):** Writes valid transformed rows into `silver_ws_*` Iceberg v2 tables and isolates invalid rows into separate `rejected_ws_*` Iceberg tables + PostgreSQL `rejected_record_metadata`.
+5. **Gold Layer (Phase 5):** Executes configurable SQL-safe multi-table joins, date bucketing, conditional aggregations, derived metrics, and top-N sorting into `gold_ws_*` Iceberg v2 analytical tables.
+6. **Airflow Orchestration (Phase 6):** `lakehousex_medallion_pipeline` DAG runs end-to-end validation, transformations, Gold builds, and status synchronization against live FastAPI endpoints.

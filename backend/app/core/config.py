@@ -90,6 +90,20 @@ class Settings(BaseSettings):
     bronze_processing_timeout_seconds: int = 300
     bronze_preview_max_rows: int = 100
 
+    # Transformation Engine, Silver & Gold Lakehouse (Phases 4 & 5)
+    transformation_preview_max_rows: int = 100
+    transformation_rejected_db_limit: int = 5000
+    silver_namespace_prefix: str = "silver_ws_"
+    gold_namespace_prefix: str = "gold_ws_"
+    transformation_staging_namespace: str = "lhx_transform_staging"
+
+    # Apache Airflow Orchestration (Phase 6)
+    airflow_base_url: str = "http://localhost:8080"
+    airflow_username: Optional[str] = None
+    airflow_password: Optional[str] = None
+    airflow_dag_id: str = "lakehousex_medallion_pipeline"
+    airflow_request_timeout_seconds: int = 30
+
     @field_validator("log_level")
     @classmethod
     def validate_log_level(cls, value: str) -> str:
@@ -113,6 +127,9 @@ class Settings(BaseSettings):
         "schema_sample_limit",
         "bronze_processing_timeout_seconds",
         "bronze_preview_max_rows",
+        "transformation_preview_max_rows",
+        "transformation_rejected_db_limit",
+        "airflow_request_timeout_seconds",
     )
     @classmethod
     def validate_positive_int(cls, value: int) -> int:

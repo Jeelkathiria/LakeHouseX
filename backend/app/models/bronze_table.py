@@ -12,6 +12,7 @@ from app.models.mixins import JSONBType, TimestampMixin, UUIDPrimaryKeyMixin
 if TYPE_CHECKING:
     from app.models.bronze_processing import BronzeProcessing
     from app.models.dataset import Dataset
+    from app.models.transformation_run import TransformationRun
     from app.models.workspace import Workspace
 
 
@@ -74,4 +75,8 @@ class BronzeTable(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     processing_runs: Mapped[list["BronzeProcessing"]] = relationship(
         back_populates="bronze_table",
         passive_deletes=True,
+    )
+    transformation_runs: Mapped[list["TransformationRun"]] = relationship(
+        back_populates="bronze_table",
+        cascade="all, delete-orphan",
     )
